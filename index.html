@@ -1,0 +1,700 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>مغامرة الجهاز الإخراجي</title>
+<style>
+*{box-sizing:border-box}
+body{
+ margin:0;background:#101b37;color:white;
+ font-family:Tahoma,Arial,sans-serif;
+ text-align:center;user-select:none;
+}
+main{max-width:1050px;margin:auto;padding:12px}
+h1{
+ color:#ffdf55;font-size:clamp(23px,4vw,38px);
+ text-shadow:0 4px #994722;margin:12px 0;
+}
+.hud{
+ display:flex;justify-content:space-around;
+ align-items:center;flex-wrap:wrap;gap:9px;
+ background:#22365b;padding:15px;
+ border-radius:16px;border:2px solid #45658d;
+ font-weight:bold;font-size:18px;
+}
+#progress{
+ height:12px;background:#34476b;
+ margin:12px 0;border-radius:15px;overflow:hidden;
+}
+#bar{
+ width:0;height:100%;background:#51ed9e;
+ transition:width .4s;
+}
+#stage{
+ color:#ffdf55;font-weight:bold;font-size:20px;
+ margin:12px;
+}
+#question{
+ background:white;color:#152b4c;
+ border-radius:16px;padding:17px;
+ font-weight:bold;font-size:clamp(17px,2.5vw,23px);
+ min-height:86px;display:flex;
+ align-items:center;justify-content:center;
+ line-height:1.7;
+}
+#world{
+ position:relative;overflow:hidden;
+ height:360px;margin-top:12px;
+ border:4px solid #49628c;
+ border-radius:20px;direction:ltr;
+ background:linear-gradient(#48b8fa,#c9f3ff);
+}
+.cloud{
+ position:absolute;font-size:62px;
+ opacity:.8;animation:float 5s infinite alternate;
+}
+@keyframes float{
+ from{transform:translateX(-12px)}
+ to{transform:translateX(18px)}
+}
+.hill{
+ position:absolute;bottom:45px;
+ height:120px;width:230px;
+ border-radius:50% 50% 0 0;
+ background:#ffffff30;
+ border:4px solid #ffffff25;
+}
+#ground{
+ position:absolute;bottom:0;left:0;right:0;
+ height:50px;border-top:12px solid #65cc51;
+ background:repeating-linear-gradient(
+ 90deg,#a55b32 0px,#a55b32 42px,
+ #814323 42px,#814323 46px);
+}
+#player{
+ position:absolute;bottom:50px;
+ width:48px;height:58px;
+ transform:translateX(-50%);
+ z-index:5;filter:drop-shadow(0 5px 2px #0003);
+}
+#player svg{width:100%;height:100%}
+.box{
+ position:absolute;top:24px;
+ width:29%;height:135px;
+ transform:translateX(-50%);
+ background:linear-gradient(#fff2a0,#ffbd25);
+ border:4px solid #a95c10;
+ box-shadow:0 7px 0 #a95c10;
+ border-radius:13px;padding:5px;
+ color:#49300b;cursor:pointer;
+ font-family:inherit;font-size:clamp(13px,2vw,19px);
+ font-weight:bold;direction:rtl;line-height:1.5;
+ display:flex;flex-direction:column;
+ justify-content:center;align-items:center;
+}
+.box span{
+ font-size:28px;color:#ad5a00;line-height:1.2;
+}
+.box:hover{filter:brightness(1.1)}
+.box.correct{
+ background:#76ee9b;border-color:#168746;
+ box-shadow:0 7px #168746;color:#10492b;
+}
+.box.wrong{
+ background:#ff9696;border-color:#be3636;
+ box-shadow:0 7px #be3636;color:#721919;
+}
+.box.bump{animation:bump .3s}
+@keyframes bump{
+ 50%{transform:translate(-50%,-15px)}
+}
+#message{
+ min-height:65px;display:flex;
+ justify-content:center;align-items:center;
+ font-size:18px;font-weight:bold;
+ line-height:1.7;padding:10px;
+}
+.controls{
+ display:flex;justify-content:center;
+ gap:14px;direction:ltr;flex-wrap:wrap;
+}
+button{
+ font-family:inherit;font-weight:bold;
+ cursor:pointer;touch-action:manipulation;
+}
+.control{
+ min-width:75px;font-size:24px;
+ padding:13px 22px;border:none;border-radius:15px;
+ color:white;background:#3878eb;
+ box-shadow:0 5px #174493;
+}
+.control:active{transform:translateY(4px);box-shadow:none}
+.jump{
+ background:#ed7d24;box-shadow:0 5px #a34413;
+}
+.action{
+ background:linear-gradient(#ffeb65,#ffba25);
+ color:#503200;border:3px solid #ffef9a;
+ box-shadow:0 6px #b87814;
+ border-radius:16px;padding:13px 30px;
+ font-size:21px;margin:10px;
+}
+#overlay{
+ position:fixed;inset:0;z-index:20;
+ background:#07132beF;display:flex;
+ align-items:center;justify-content:center;
+ padding:15px;overflow:auto;
+}
+.card{
+ width:min(560px,100%);
+ background:linear-gradient(#274e84,#172d54);
+ border:4px solid #76b9ff;border-radius:28px;
+ padding:25px;box-shadow:0 15px 55px #0007;
+}
+.card h2{
+ font-size:30px;color:#ffe05e;margin:10px 0;
+}
+.card p{font-size:18px;line-height:1.9}
+#icon{font-size:72px}
+small{color:#b5c9ee;display:block;margin:16px 0}
+#sound{
+ border:0;background:#ffffff20;color:white;
+ border-radius:10px;padding:7px;font-size:20px;
+}
+#next{display:none}
+.spark{
+ position:absolute;font-size:32px;
+ z-index:8;animation:rise .8s forwards;
+ pointer-events:none;
+}
+@keyframes rise{
+ from{opacity:1;transform:translateY(0)}
+ to{opacity:0;transform:translateY(-100px)}
+}
+@media(max-width:550px){
+ #world{height:335px}
+ .box{height:140px;width:30%;padding:3px}
+ .box span{font-size:22px}
+ .hud{font-size:15px}
+ .control{min-width:65px;padding:12px 17px}
+ main{padding:8px}
+}
+</style>
+</head>
+<body>
+<main>
+<h1>💧 مغامرة الجهاز الإخراجي</h1>
+
+<div class="hud">
+ <div id="hearts">❤️❤️❤️</div>
+ <div>🪙 <span id="coins">0</span></div>
+ <div>⭐ <span id="score">0</span></div>
+ <div id="count">1 / 20</div>
+ <button id="sound" onclick="toggleSound()">🔊</button>
+</div>
+
+<div id="progress"><div id="bar"></div></div>
+<div id="stage"></div>
+<div id="question"></div>
+
+<div id="world">
+ <div class="cloud" style="left:3%;top:145px">☁️</div>
+ <div class="cloud" style="right:4%;top:162px">☁️</div>
+ <div class="hill" style="left:-65px"></div>
+ <div class="hill" style="right:-80px;height:105px"></div>
+
+ <div id="ground"></div>
+
+ <button class="box" style="left:17%" onclick="choose(0)"></button>
+ <button class="box" style="left:50%" onclick="choose(1)"></button>
+ <button class="box" style="left:83%" onclick="choose(2)"></button>
+
+ <div id="player">
+ <svg viewBox="0 0 60 72">
+  <ellipse cx="18" cy="65" rx="11" ry="5" fill="#173a7d"/>
+  <ellipse cx="42" cy="65" rx="11" ry="5" fill="#173a7d"/>
+  <path d="M30 3 Q55 31 55 44
+  A25 23 0 1 1 5 44 Q5 30 30 3"
+  fill="#21d8fa" stroke="#1263a1" stroke-width="4"/>
+  <ellipse cx="19" cy="31" rx="5" ry="9"
+  fill="#adf3ff" transform="rotate(25 19 31)"/>
+  <ellipse cx="21" cy="42" rx="4" ry="6" fill="#153458"/>
+  <ellipse cx="39" cy="42" rx="4" ry="6" fill="#153458"/>
+  <circle cx="20" cy="40" r="1.5" fill="white"/>
+  <circle cx="38" cy="40" r="1.5" fill="white"/>
+  <path d="M22 52 Q30 60 38 52"
+  fill="none" stroke="#153458" stroke-width="3"
+  stroke-linecap="round"/>
+ </svg>
+ </div>
+</div>
+
+<div id="message" aria-live="polite"></div>
+
+<div class="controls">
+ <button class="control" onclick="move(-1)">◀</button>
+ <button class="control jump" onclick="jump()">قفز ↑</button>
+ <button class="control" onclick="move(1)">▶</button>
+</div>
+
+<button id="next" class="action" onclick="advance()">
+ السؤال التالي
+</button>
+
+<small>
+ تحرك بالأسهم واقفز بزر المسافة، أو اضغط مباشرة على صندوق الإجابة.
+</small>
+<small>المصدر العلمي: الكتاب المدرسي، الصفحات 62–65.</small>
+</main>
+
+<div id="overlay">
+ <div class="card">
+  <div id="icon">💧</div>
+  <h2 id="title">رحلة إنقاذ الجسم</h2>
+  <p id="description">
+   هل أنت مستعد لخوض المغامرة؟<br>
+   ساعد القطرة البطلة على اجتياز خمسة عوالم
+   من خلال الإجابة على أسئلة الجهاز الإخراجي.
+   <br><br>
+   ❤️ ثلاث محاولات<br>
+   🪙 عشرون عملة ذهبية<br>
+   🏆 خمسة عوالم بانتظارك
+  </p>
+  <button class="action" id="start" onclick="startGame()">
+   ابدأ المغامرة 🚀
+  </button>
+ </div>
+</div>
+
+<script>
+const levels=[
+ {
+  name:"🟢 المرحلة الأولى: عالم الإخراج",
+  bg:"linear-gradient(#49b9fa,#caf5ff)",
+  icon:"🌿"
+ },
+ {
+  name:"🔵 المرحلة الثانية: بوابة الكليتين",
+  bg:"linear-gradient(#4086dd,#9ce7ff)",
+  icon:"💧"
+ },
+ {
+  name:"🟣 المرحلة الثالثة: عالم النيفرون",
+  bg:"linear-gradient(#8c65cd,#e1baff)",
+  icon:"🔬"
+ },
+ {
+  name:"🟠 المرحلة الرابعة: رحلة البول",
+  bg:"linear-gradient(#ffad5a,#ffe4aa)",
+  icon:"⭐"
+ },
+ {
+  name:"🔴 المرحلة الخامسة: التحدي الأخير",
+  bg:"linear-gradient(#ad4165,#ffa4a4)",
+  icon:"🏰"
+ }
+];
+
+const questions=[
+{
+ q:"أي الأجهزة يخلص الدم من الفضلات الناتجة عن الخلايا؟",
+ a:["الجهاز البولي","الجهاز التنفسي","الجهاز الهضمي"],
+ f:"يخلص الجهاز البولي الدم من الفضلات ويوازن بين كميات الأملاح والماء."
+},
+{
+ q:"أي الأجهزة يخرج ثاني أكسيد الكربون وبخار الماء؟",
+ a:["الجهاز التنفسي","الجهاز البولي","الجهاز الهضمي"],
+ f:"يخرج الجهاز التنفسي ثاني أكسيد الكربون وبخار الماء."
+},
+{
+ q:"ما المواد التي يخرجها الجلد؟",
+ a:["الأملاح والماء وبعض المواد العضوية",
+ "بقايا الطعام غير المهضوم","ثاني أكسيد الكربون"],
+ f:"يخرج الجلد الأملاح والماء وبعض المواد العضوية."
+},
+{
+ q:"أي الأجهزة يخرج الماء وبقايا الطعام غير المهضوم؟",
+ a:["الجهاز الهضمي","الجهاز التنفسي","الجهاز البولي"],
+ f:"يسهم الجهاز الهضمي في الإخراج بالتخلص من الماء وبقايا الطعام غير المهضوم."
+},
+{
+ q:"ما العضو الرئيس في الجهاز البولي؟",
+ a:["الكليتان","المثانة","الحالبان"],
+ f:"تعد الكليتان العضو الرئيس في الجهاز البولي."
+},
+{
+ q:"ما المنطقة التي تراقب مستوى الماء في الدم؟",
+ a:["تحت المهاد","المثانة","النيفرون"],
+ f:"تراقب منطقة تحت المهاد في الدماغ مستوى الماء في الدم."
+},
+{
+ q:"أين تقع الكليتان؟",
+ a:["خلف البطن عند مستوى الخصر",
+ "داخل المثانة","داخل الحالبين"],
+ f:"تقع الكليتان في الجهة الخلفية من البطن على مستوى الخصر."
+},
+{
+ q:"كم يستغرق مرور جميع دم الجسم عبر الكليتين تقريبًا؟",
+ a:["خمس دقائق","دقيقة واحدة","عشر دقائق"],
+ f:"يستغرق مرور جميع الدم عبر الكليتين خمس دقائق تقريبًا."
+},
+{
+ q:"ما اسم وحدة الترشيح الدقيقة في الكلية؟",
+ a:["النيفرون","الحالب","الإحليل"],
+ f:"تسمى وحدة الترشيح الدقيقة الوحدة الأنبوبية الكلوية أو النيفرون."
+},
+{
+ q:"كم وحدة ترشيح توجد في الكلية الواحدة تقريبًا؟",
+ a:["مليون وحدة","ألف وحدة","مئة وحدة"],
+ f:"تتكون الكلية تقريبًا من مليون وحدة ترشيح دقيقة."
+},
+{
+ q:"ما الذي يبقى في الدم خلال عملية الترشيح الأولى؟",
+ a:["خلايا الدم والبروتينات",
+ "الماء والسكر","الأملاح والفضلات"],
+ f:"يغادر الماء والسكر والأملاح والفضلات الدم، وتبقى خلايا الدم والبروتينات."
+},
+{
+ q:"ما المواد التي يعاد معظمها إلى الدم في عملية الترشيح الثانية؟",
+ a:["الماء والسكر والأملاح",
+ "الفضلات فقط","خلايا الدم والبروتينات"],
+ f:"يعاد معظم الماء والسكر والأملاح إلى الدم مرة أخرى."
+},
+{
+ q:"ما الأنبوب الذي يصل الكلية بالمثانة؟",
+ a:["الحالب","الإحليل","الوريد الكلوي"],
+ f:"الحالب أنبوب يصل الكلية بالمثانة."
+},
+{
+ q:"ما العضو العضلي المرن الذي يخزن البول؟",
+ a:["المثانة","الكلية","الحالب"],
+ f:"تخزن المثانة البول إلى حين إخراجه من الجسم."
+},
+{
+ q:"كم تبلغ سعة المثانة وفقًا للكتاب؟",
+ a:["400 إلى 600 مل","100 إلى 200 مل","700 إلى 900 مل"],
+ f:"يتمدد جدار المثانة المرن لتتسع لما بين 400 و600 مل من البول."
+},
+{
+ q:"ما القناة التي تحمل البول إلى خارج الجسم؟",
+ a:["الإحليل","الحالب","الشريان الكلوي"],
+ f:"تحمل القناة البولية، وهي الإحليل، البول إلى خارج الجسم."
+},
+{
+ q:"ماذا يحدث عند توقف الكلية عن العمل؟",
+ a:["تتراكم الفضلات ويختل اتزان الأملاح",
+ "تختفي الفضلات","يزداد اتزان الأملاح"],
+ f:"تتراكم الفضلات وتعمل بوصفها سمومًا ويحدث عدم اتزان للأملاح."
+},
+{
+ q:"لماذا يعد انسداد الحالب أو القناة البولية مشكلة خطيرة؟",
+ a:["يمنع التخلص من البول بطريقة صحيحة",
+ "يزيد تنقية الدم","يزيد مرونة المثانة"],
+ f:"لا يستطيع الجسم التخلص من البول بطريقة صحيحة وقد تصاب الكلية بالفشل إذا لم تعالج المشكلة."
+},
+{
+ q:"كيف تعوض الكلية الصحيحة الكلية المصابة؟",
+ a:["يزداد حجمها وتعمل بشكل أكبر",
+ "يقل حجمها","تتوقف عن العمل"],
+ f:"يزداد حجم الكلية الصحيحة وتعمل بشكل أكبر لتعوض الكلية المصابة."
+},
+{
+ q:"بماذا يُرشح دم المصاب عند فشل كلتا الكليتين وفقًا للدرس؟",
+ a:["كلية اصطناعية","المثانة","الحالب"],
+ f:"تساعد الكلية الاصطناعية على ترشيح الدم وتخليصه من الفضلات."
+}
+];
+
+const $=id=>document.getElementById(id);
+const boxes=[...document.querySelectorAll(".box")];
+const positions=[17,50,83];
+
+let index=0,lives=3,coins=0,score=0;
+let lane=1,options=[],locked=true;
+let sound=true,audio,completed=false;
+let firstTry=0,mistake=false;
+let gameVersion=0;
+
+function tone(freq,duration=.13,type="sine"){
+ if(!sound)return;
+ try{
+  if(!audio){
+   audio=new(window.AudioContext||window.webkitAudioContext)();
+  }
+  if(audio.state==="suspended")audio.resume();
+  const osc=audio.createOscillator();
+  const gain=audio.createGain();
+  osc.type=type;
+  osc.frequency.value=freq;
+  gain.gain.setValueAtTime(.08,audio.currentTime);
+  gain.gain.exponentialRampToValueAtTime(
+   .001,audio.currentTime+duration
+  );
+  osc.connect(gain);
+  gain.connect(audio.destination);
+  osc.start();
+  osc.stop(audio.currentTime+duration);
+ }catch(e){}
+}
+
+function toggleSound(){
+ sound=!sound;
+ $("sound").textContent=sound?"🔊":"🔇";
+ if(sound)tone(650);
+}
+
+function melody(){
+ [523,659,784,1047].forEach((n,i)=>{
+  setTimeout(()=>tone(n,.25),i*125);
+ });
+}
+
+function update(){
+ $("hearts").textContent=
+ "❤️".repeat(lives)+"🖤".repeat(3-lives);
+ $("coins").textContent=coins;
+ $("score").textContent=score;
+ $("count").textContent=
+ Math.min(index+1,questions.length)+" / "+questions.length;
+ $("bar").style.width=(coins/questions.length*100)+"%";
+}
+
+function shuffle(arr){
+ let a=[...arr];
+ for(let i=a.length-1;i>0;i--){
+  let j=Math.floor(Math.random()*(i+1));
+  [a[i],a[j]]=[a[j],a[i]];
+ }
+ return a;
+}
+
+function startGame(){
+ gameVersion++;
+ index=0;lives=3;score=0;coins=0;
+ firstTry=0;
+ $("overlay").style.display="none";
+ tone(500);
+ load();
+}
+
+function load(){
+ locked=false;completed=false;mistake=false;
+ lane=1;
+ let stage=levels[Math.floor(index/4)];
+ let question=questions[index];
+ $("stage").textContent=stage.name;
+ $("world").style.background=stage.bg;
+ $("question").textContent=question.q;
+ $("message").textContent="اختر الصندوق الصحيح واقفز نحوه!";
+ $("message").style.color="#ffdf77";
+ $("next").style.display="none";
+
+ options=shuffle(question.a);
+
+ boxes.forEach((box,i)=>{
+  box.className="box";
+  box.disabled=false;
+  box.innerHTML="<span>؟</span>"+options[i];
+ });
+
+ $("player").style.left=positions[lane]+"%";
+ $("player").style.bottom="50px";
+ update();
+}
+
+function move(direction){
+ if(locked)return;
+ lane=Math.max(0,Math.min(2,lane+direction));
+ $("player").style.transition="left .17s ease";
+ $("player").style.left=positions[lane]+"%";
+ tone(300,.05);
+}
+
+function choose(i){
+ if(locked||boxes[i].disabled)return;
+ lane=i;
+ $("player").style.transition="left .17s ease";
+ $("player").style.left=positions[i]+"%";
+ locked=true;
+ const v=gameVersion;
+ setTimeout(()=>{
+  if(v===gameVersion)performJump(i);
+ },180);
+}
+
+function jump(){
+ if(locked||boxes[lane].disabled)return;
+ locked=true;
+ performJump(lane);
+}
+
+function performJump(i){
+ tone(450,.16,"triangle");
+ let player=$("player");
+ const height=Math.max(15,
+ $("world").clientHeight-50-58-
+ (boxes[i].offsetTop+boxes[i].offsetHeight));
+
+ const v=gameVersion;
+ player.animate([
+  {transform:"translate(-50%,0)"},
+  {transform:`translate(-50%,-${height}px)`},
+  {transform:"translate(-50%,0)"}
+ ],{
+  duration:470,easing:"ease-in-out"
+ });
+
+ setTimeout(()=>{
+  if(v!==gameVersion)return;
+  boxes[i].classList.add("bump");
+  evaluate(i);
+ },235);
+}
+
+function sparkle(i){
+ const s=document.createElement("div");
+ s.className="spark";
+ s.textContent="🪙";
+ s.style.left=`calc(${positions[i]}% - 16px)`;
+ s.style.top="180px";
+ $("world").appendChild(s);
+ setTimeout(()=>s.remove(),850);
+}
+
+function evaluate(i){
+ let q=questions[index];
+
+ if(options[i]===q.a[0]){
+  boxes[i].classList.add("correct");
+  boxes[i].innerHTML="✅<br>"+options[i];
+
+  score+=100;
+  coins++;
+  if(!mistake)firstTry++;
+  completed=true;
+  sparkle(i);
+  melody();
+  update();
+
+  $("message").style.color="#7bf5a7";
+  $("message").textContent="🌟 أحسنت! "+q.f;
+
+  $("next").textContent=
+   index===questions.length-1
+   ?"🏆 عرض النتيجة"
+   :(index+1)%4===0
+   ?"🚀 المرحلة التالية"
+   :"السؤال التالي ◀";
+
+  $("next").style.display="inline-block";
+  boxes.forEach(b=>b.disabled=true);
+ }
+ else{
+  mistake=true;
+  lives--;
+  boxes[i].classList.add("wrong");
+  boxes[i].disabled=true;
+  boxes[i].innerHTML="❌<br>"+options[i];
+  tone(150,.35,"triangle");
+  update();
+
+  $("message").style.color="#ffaba8";
+  $("message").textContent=
+   "حاول مرة أخرى! يمكنك اكتشاف الإجابة الصحيحة.";
+
+  const v=gameVersion;
+  setTimeout(()=>{
+   if(v!==gameVersion)return;
+   if(lives<=0){
+    finish(false);
+   }else{
+    locked=false;
+    lane=boxes.findIndex(b=>!b.disabled);
+    $("player").style.left=positions[lane]+"%";
+   }
+  },650);
+ }
+}
+
+function advance(){
+ if(!completed)return;
+ completed=false;
+ index++;
+ if(index>=questions.length){
+  finish(true);
+  return;
+ }
+ if(index%4===0){
+  const stage=levels[Math.floor(index/4)];
+  $("icon").textContent=stage.icon;
+  $("title").textContent="أحسنت! اجتزت المرحلة";
+  $("description").innerHTML=
+   "جمعت حتى الآن 🪙 "+coins+" عملات<br>"+
+   "استعد لدخول<br><strong>"+stage.name+"</strong>";
+  $("start").textContent="دخول المرحلة 🚀";
+  $("start").onclick=()=>{
+   $("overlay").style.display="none";
+   load();
+  };
+  $("overlay").style.display="flex";
+  melody();
+ }else{
+  load();
+ }
+}
+
+function finish(win){
+ locked=true;
+ $("overlay").style.display="flex";
+ $("icon").textContent=win?"🏆":"💪";
+ $("title").textContent=win
+ ?"بطل الجهاز الإخراجي!"
+ :"لا تستسلم!";
+
+ if(win){
+  melody();
+  $("description").innerHTML=
+   "🎉 مبارك! اجتزت جميع المراحل الخمس.<br>"+
+   "⭐ النقاط: "+score+" من 2000<br>"+
+   "🪙 العملات الذهبية: "+coins+" من 20<br>"+
+   "🎯 الإجابات الصحيحة من أول محاولة: "+
+   firstTry+" من 20<br>"+
+   "❤️ القلوب المتبقية: "+lives+"<br><br>"+
+   "لقد أتممت رحلة الجهاز الإخراجي بنجاح.";
+ }else{
+  tone(120,.5);
+  $("description").innerHTML=
+   "انتهت المحاولات.<br>"+
+   "⭐ النقاط: "+score+"<br>"+
+   "🪙 العملات: "+coins+"<br><br>"+
+   "<strong>الإجابة الصحيحة:</strong><br>"+
+   questions[index].a[0]+"<br>"+
+   questions[index].f;
+ }
+
+ $("start").textContent="🔄 العب من جديد";
+ $("start").onclick=startGame;
+}
+
+document.addEventListener("keydown",e=>{
+ if($("overlay").style.display!=="none")return;
+ if(["ArrowLeft","ArrowRight","ArrowUp","Space"]
+ .includes(e.code)){
+  e.preventDefault();
+ }
+ if(e.repeat)return;
+ if(e.code==="ArrowLeft")move(-1);
+ if(e.code==="ArrowRight")move(1);
+ if(e.code==="Space"||e.code==="ArrowUp")jump();
+ if(e.code==="Enter"&&completed){
+  e.preventDefault();
+  advance();
+ }
+});
+
+$("player").style.left="50%";
+update();
+</script>
+</body>
+</html>
